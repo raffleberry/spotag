@@ -59,8 +59,9 @@ docstring-code-line-length = "dynamic"
 [tool.uv]
 package = true
 
-[tool.setuptools]
-py-modules = ["spotag"]
+[tool.setuptools.packages.find]
+where = ["./"]
+include = ["spotag"]
 
 [project.scripts]
 spotag = "spotag.main:entry_point"
