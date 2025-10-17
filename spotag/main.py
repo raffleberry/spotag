@@ -3,8 +3,6 @@ from pathlib import Path
 
 from spotag import app, m4a, spotify
 
-app.init()
-
 
 def entry_point():
     args = sys.argv[1:]
@@ -21,9 +19,10 @@ def entry_point():
         sys.exit(1)
 
     track = api.track(track_id)
-
+    artists = [api.artist(a) for a in track.artists_id]
+    album = api.album(track.album_id)
     if filepath.suffix == ".m4a":
-        m4a.set_meta(track, filepath)
+        m4a.set_meta(filepath, track, artists, album)
     else:
         print("Unsupported file type. Feel free to submit a PR")
         sys.exit(1)

@@ -21,6 +21,18 @@ class TrackError(SpotifyApiError):
     """
 
 
+class AlbumError(SpotifyApiError):
+    """
+    Base class for all exceptions related to album.
+    """
+
+
+class ArtistError(SpotifyApiError):
+    """
+    Base class for all exceptions related to artist.
+    """
+
+
 @dataclass
 class Token:
     access_token: str = ""
@@ -107,6 +119,7 @@ class Album:
     artists: List[str]
     artists_id: List[str]
     popularity: int
+    genres: List[str]
 
     label: str
     copyright: List[str]
@@ -122,10 +135,29 @@ class Album:
             with urllib.request.urlopen(self.cover_url) as res:
                 return res.read()
         except Exception as e:
-            raise TrackError(e)
+            raise AlbumError(e)
 
 
 @dataclass
+class Artist:
+    id: str
+    name: str
+    popularity: int
+    followers: int
+    genres: List[str]
+    image_url: str
+
+    @property
+    def image(self):
+        if not self.image_url:
+            return b""
+        try:
+            with urllib.request.urlopen(self.image_url) as res:
+                return res.read()
+        except Exception as e:
+            raise ArtistError(e)
+
+
 class Api:
     def __init__(self, c: models.Config):
         self._t = Token()
@@ -141,8 +173,8 @@ class Api:
             body = urllib.parse.urlencode(
                 {
                     "grant_type": "client_credentials",
-                    "client_id": self._c.spotify_client_id,
-                    "client_secret": self._c.spotify_client_secret,
+                    "client_id": self._c.client_id,
+                    "client_secret": self._c.client_secret,
                 }
             ).encode()
             req_headers = {"Content-Type": "application/x-www-form-urlencoded"}
@@ -203,8 +235,25 @@ class Api:
                 artists=[a["name"] for a in d["artists"]],
                 artists_id=[a["id"] for a in d["artists"]],
                 popularity=d["popularity"],
+                genres=d["genres"],
                 label=d["label"],
                 copyright=[x["text"] for x in d["copyrights"]],
                 year=d["release_date"].split("-")[0],
                 date=d["release_date"],
+            )
+
+    def artist(self, artist_id: str):
+        url = f"https://api.spotify.com/v1/artists/{artist_id}"
+        req = urllib.request.Request(url)
+        req.add_header("Authorization", f"Bearer {self._t.access_token}")
+        with urllib.request.urlopen(req) as res:
+            data_str = res.read().decode("utf-8")
+            d = json.loads(data_str)
+            return Artist(
+                id=d["id"],
+                name=d["name"],
+                popularity=d["popularity"],
+                followers=d["followers"]["total"],
+                genres=d["genres"],
+                image_url=d["images"][0]["url"],
             )

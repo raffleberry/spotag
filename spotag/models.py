@@ -9,21 +9,25 @@ class ValidationError(Exception):
 
 @dataclass
 class Config:
-    spotify_client_id: str
-    spotify_client_secret: str
+    client_id: str
+    client_secret: str
 
     def __post_init__(self):
         errs = []
 
-        if self.spotify_client_id:
-            if not isinstance(self.spotify_client_id, str):
+        if self.client_id:
+            if not isinstance(self.client_id, str):
                 errs.append("spotify_client_id must be a string")
 
-        if self.spotify_client_secret:
-            if not isinstance(self.spotify_client_secret, str):
+        if self.client_secret:
+            if not isinstance(self.client_secret, str):
                 errs.append("spotify_client_secret must be a string")
         if errs:
             raise ValidationError(errs)
+
+    @classmethod
+    def from_dict(cls, data: dict):
+        return cls(data["client_id"], data["client_secret"])
 
     @property
     def dict(self) -> dict:
